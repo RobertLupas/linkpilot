@@ -1,0 +1,4 @@
+{
+    "redirectOn404": false,
+    "homepageRedirect": "https://example.com"
+}
