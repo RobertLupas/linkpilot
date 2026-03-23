@@ -1,0 +1,20 @@
+[
+    {
+        "id": "yt",
+        "target": "https://youtube.com",
+        "editedAt": 1710000000,
+        "variants": [
+            "qr",
+            "ig"
+        ]
+    },
+    {
+        "id": "ig",
+        "target": "https://instagram.com",
+        "editedAt": 1710000000,
+        "variants": [
+            "qr",
+            "ig"
+        ]
+    }
+]
