@@ -117,10 +117,7 @@ const server = Bun.serve({
 
         if (!config.redirectOn404) {
             const file = Bun.file("data/404.html");
-            return new Response(
-                (await file.exists()) ? file : "Not found",
-                { status: 404 }
-            );
+            return new Response((await file.exists()) ? file : "Not found", { status: 404 });
         }
 
         else return Response.redirect(config.homepageRedirect, 302);
