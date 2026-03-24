@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LinkPilot Admin Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #07131c;
+            --bg-mid: #0d2230;
+            --card: #f4efe6;
+            --text-main: #10202a;
+            --text-muted: #4b5d67;
+            --accent: #e95f3c;
+            --accent-strong: #c43e1d;
+            --line: #d8cebd;
+            --error: #a32112;
+            --ok: #1f7a4d;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Space Grotesk", sans-serif;
+            color: var(--text-main);
+            background:
+                radial-gradient(65vw 45vw at 80% -10%, #1d4a66 0%, transparent 60%),
+                radial-gradient(50vw 40vw at -15% 100%, #1f3a2a 0%, transparent 55%),
+                linear-gradient(160deg, var(--bg-deep), var(--bg-mid));
+            display: grid;
+            place-items: center;
+            padding: 24px;
+        }
+
+        .card {
+            width: min(440px, 100%);
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow:
+                0 24px 60px rgba(0, 0, 0, 0.45),
+                0 2px 0 rgba(255, 255, 255, 0.35) inset;
+            animation: card-in 380ms ease-out;
+        }
+
+        @keyframes card-in {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(0.98);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .kicker {
+            margin: 0;
+            font-size: 0.78rem;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        h1 {
+            margin: 8px 0 20px;
+            font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem);
+            line-height: 1.05;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+        }
+
+        input[type="password"] {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #fff;
+            color: var(--text-main);
+            padding: 14px 14px;
+            font: inherit;
+            transition: border-color 120ms ease, box-shadow 120ms ease;
+        }
+
+        input[type="password"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(233, 95, 60, 0.2);
+        }
+
+        button {
+            width: 100%;
+            border: 0;
+            border-radius: 12px;
+            margin-top: 14px;
+            padding: 14px 16px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            color: #fff;
+            background: linear-gradient(180deg, var(--accent), var(--accent-strong));
+            transition: transform 80ms ease, filter 120ms ease;
+        }
+
+        button:hover {
+            filter: brightness(1.05);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .status {
+            min-height: 1.2rem;
+            margin-top: 12px;
+            font-size: 0.92rem;
+        }
+
+        .status.error {
+            color: var(--error);
+        }
+
+        .status.ok {
+            color: var(--ok);
+        }
+
+        @media (max-width: 420px) {
+            .card {
+                padding: 22px;
+                border-radius: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="card">
+        <p class="kicker">LinkPilot</p>
+        <h1>Admin Access</h1>
+        <form id="login-form" method="post" action="/login">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button id="submit" type="submit">Sign in</button>
+            <p id="status" class="status" aria-live="polite"></p>
+        </form>
+    </main>
+
+    <script>
+        const form = document.getElementById("login-form");
+        const status = document.getElementById("status");
+        const submit = document.getElementById("submit");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            status.textContent = "Signing in...";
+            status.className = "status";
+            submit.disabled = true;
+
+            const password = new FormData(form).get("password");
+
+            try {
+                const res = await fetch("/login", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ password })
+                });
+
+                if (!res.ok) {
+                    status.textContent = "Invalid password.";
+                    status.className = "status error";
+                    submit.disabled = false;
+                    return;
+                }
+
+                status.textContent = "Success. Redirecting...";
+                status.className = "status ok";
+                location.href = "/admin";
+            } catch {
+                status.textContent = "Network error. Try again.";
+                status.className = "status error";
+                submit.disabled = false;
+            }
+        });
+    </script>
+</body>
+
+</html>
