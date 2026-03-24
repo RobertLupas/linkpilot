@@ -4,6 +4,8 @@ import rawConfig from "./data/config.json";
 type Config = { homepageRedirect: string; redirectOn404?: boolean };
 const config = rawConfig as Config;
 
+// Fail fast if password hash isn't configured
+if (!Bun.env.PASSWORD) throw new Error("PASSWORD env var is required");
 const sessions = new Map<string, { createdAt: number }>();
 
 function getSession(req: Request) {
