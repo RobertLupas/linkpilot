@@ -7,6 +7,19 @@ type Config = {
 };
 const config = rawConfig as Config;
 
+const sessions = new Map<string, { createdAt: number }>();
+
+function getSession(req: Request) {
+    const cookie = req.headers.get("cookie");
+    if (!cookie) return null;
+
+    const match = cookie.match(/session=([^;]+)/);
+    if (!match) return null;
+
+    const sessionId = match[1];
+    return sessions.get(sessionId!);
+}
+
 const server = Bun.serve({
     routes: {
         "/api/links/all": async () => Response.json(await getAllLinks()),
@@ -15,22 +28,32 @@ const server = Bun.serve({
     async fetch(req) {
         const url = new URL(req.url);
 
-        const sessions = new Map<string, { createdAt: number }>();
+        if (url.pathname === "/login" && req.method === "GET") {
+            const match = req.headers.get("cookie")?.match(/session=([^;]+)/);
+            if (match) sessions.delete(match[1]!);
 
-        function getSession(req: Request) {
-            const cookie = req.headers.get("cookie");
-            if (!cookie) return null;
-
-            const match = cookie.match(/session=([^;]+)/);
-            if (!match) return null;
-
-            const sessionId = match[1];
-            return sessions.get(sessionId!);
+            return new Response(Bun.file("data/login.html"), {
+                headers: {
+                    "Content-Type": "text/html; charset=utf-8",
+                    "Set-Cookie": "session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax",
+                },
+            });
         }
 
         if (url.pathname === "/login" && req.method === "POST") {
-            const body = await req.json().catch(() => null) as { password?: string } | null;
-            const password = body?.password;
+
+
+            const contentType = req.headers.get("content-type") ?? "";
+
+            let password: string | undefined;
+            if (contentType.includes("application/json")) {
+                const body = await req.json().catch(() => null) as { password?: string } | null;
+                password = body?.password;
+            } else if (contentType.includes("application/x-www-form-urlencoded")) {
+                const form = await req.formData().catch(() => null);
+                const value = form?.get("password");
+                password = typeof value === "string" ? value : undefined;
+            }
 
             if (typeof password !== "string" || password.length === 0) {
                 return new Response("Bad request", { status: 400 });
@@ -44,9 +67,20 @@ const server = Bun.serve({
 
             sessions.set(sessionId, { createdAt: Date.now() });
 
+            const cookieHeader = `session=${sessionId}; HttpOnly; Path=/; SameSite=Lax`;
+
+            // if (contentType.includes("application/x-www-form-urlencoded")) {
+            //     return Response.redirect(new URL("/admin", req.url), {
+            //         status: 302,
+            //         headers: {
+            //             "Set-Cookie": cookieHeader,
+            //         },
+            //     });
+            // }
+
             return new Response("OK", {
                 headers: {
-                    "Set-Cookie": `session=${sessionId}; HttpOnly; Path=/`,
+                    "Set-Cookie": cookieHeader,
                 },
             });
         }
@@ -55,7 +89,7 @@ const server = Bun.serve({
             const session = getSession(req);
 
             if (!session) {
-                return new Response("Unauthorized", { status: 401 });
+                return Response.redirect(new URL("/login", req.url).toString(), { status: 302 });
             }
 
             return new Response("Welcome admin");
@@ -66,7 +100,8 @@ const server = Bun.serve({
 
             if (match) sessions.delete(match[1]!);
 
-            return new Response("Logged out", {
+            return Response.redirect(new URL("/login", req.url).toString(), {
+                status: 302,
                 headers: {
                     "Set-Cookie": "session=; HttpOnly; Path=/; Max-Age=0",
                 },
