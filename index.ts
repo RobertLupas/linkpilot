@@ -1,10 +1,7 @@
 import { getLink, getAllLinks } from "./storage";
 import rawConfig from "./data/config.json";
 
-type Config = {
-    homepageRedirect: string;
-    redirectOn404?: boolean;
-};
+type Config = { homepageRedirect: string; redirectOn404?: boolean };
 const config = rawConfig as Config;
 
 const sessions = new Map<string, { createdAt: number }>();
