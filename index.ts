@@ -120,8 +120,8 @@ const server = Bun.serve({
             return new Response((await file.exists()) ? file : "Not found", { status: 404 });
         }
 
-        else return Response.redirect(config.homepageRedirect, 302);
     }
+        return Response.redirect(config.homepageRedirect, 302);
 });
 
 console.log(`Server running at ${server.url}`);
